@@ -214,6 +214,8 @@ declare namespace XApi {
       user_results: DataResult<User | LegacyUser>
     }
     legacy: TweetLegacy | MediaTweetLegacy | RetweetTweetLegacy
+    card?: unknown
+    quoted_status_result?: PosibleTweetResult
     [k: string]: unknown
   }
 

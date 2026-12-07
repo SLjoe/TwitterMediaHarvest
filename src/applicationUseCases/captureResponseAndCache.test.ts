@@ -418,7 +418,12 @@ describe('CaptureResponseAndCache', () => {
                 media: [{}],
               },
               extended_entities: {
-                media: [{}],
+                media: [
+                  {
+                    type: 'photo',
+                    media_url_https: 'https://pbs.twimg.com/photo.jpg',
+                  },
+                ],
               },
             },
           },
@@ -490,16 +495,16 @@ describe('CaptureResponseAndCache', () => {
 
   it.each([
     { type: ResponseType.UserOriginalsTimeline, mediaTweetCount: 6 },
-    { type: ResponseType.SearchByRawQuery, mediaTweetCount: 19 },
+    { type: ResponseType.SearchByRawQuery, mediaTweetCount: 20 },
     { type: ResponseType.UserRepliesTimeline, mediaTweetCount: 5 },
-    { type: ResponseType.UserRepostsTimeline, mediaTweetCount: 33 },
+    { type: ResponseType.UserRepostsTimeline, mediaTweetCount: 34 },
     { type: ResponseType.UserVideoTimeline, mediaTweetCount: 19 },
     { type: ResponseType.UserPhotoTimeline, mediaTweetCount: 19 },
     { type: ResponseType.LikesQuery, mediaTweetCount: 20 },
     { type: ResponseType.BookmarkTimeline, mediaTweetCount: 15 },
     { type: ResponseType.TweetNotificationsQuery, mediaTweetCount: 17 },
     { type: ResponseType.ListTimeline, mediaTweetCount: 7 },
-    { type: ResponseType.HomeTimeline, mediaTweetCount: 34 },
+    { type: ResponseType.HomeTimeline, mediaTweetCount: 35 },
     { type: ResponseType.TweetResultByRestId, mediaTweetCount: 1 },
     { type: ResponseType.TweetDetail, mediaTweetCount: 1 },
   ])(

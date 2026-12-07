@@ -1,6 +1,7 @@
 import { Tweet } from '#domain/valueObjects/tweet'
 import { isMediaTweetLegacy } from './refinements'
 import {
+  parseTweet,
   retrieveTweetsFromDeviceFollow,
   retrieveTweetsFromInstruction,
 } from './tweet'
@@ -17,6 +18,23 @@ const readTestData = (responseName: string) =>
   )
 
 describe('unit test for tweet parser', () => {
+  it('uses a quoted legacy post’s video when the wrapper has no media', () => {
+    const { video: response } = JSON.parse(
+      fs.readFileSync(
+        path.resolve(__dirname, '../../../../test-data/TweetDetail.json'),
+        'utf8'
+      )
+    )
+    const wrapper = (
+      response.data.threaded_conversation_with_injections_v2
+        .instructions as XApi.Instruction[]
+    )
+      .flatMap(retrieveTweetsFromInstruction)
+      .find(tweet => tweet.rest_id === '1901064453275152404')!
+
+    expect(parseTweet(wrapper).videos).toHaveLength(1)
+  })
+
   it.each([
     {
       responseName: 'UserMedia',

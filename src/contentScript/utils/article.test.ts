@@ -396,8 +396,8 @@ it.each([
   { context: 'native video', link: '', expected: true },
   {
     context: 'link card video',
-    link: '<a href="https://example.com" target="_blank"></a>',
-    expected: false,
+    link: '<a href="https://example.com" target="_blank">From example.com</a>',
+    expected: true,
   },
   {
     context: 'live broadcast video',
@@ -466,6 +466,24 @@ it('should keep the video of a tweet quoting a card tweet', () => {
   setIsX(false)
 })
 
+it('should offer a download on a post with a video in the quoted frame', () => {
+  setIsX(true)
+  document.body.innerHTML = `
+  <article id="target">
+    <a href="/someone/status/1"><time></time></a>
+    <div data-slot="embedded-tweet-frame">
+      <article>
+        <div data-testid="videoPlayer"><video></video></div>
+        <a href="/fan/status/2"><time></time></a>
+      </article>
+    </div>
+  </article>
+  `
+  const article = document.getElementById('target')!
+  expect(articleHasMedia(article)).toBe(true)
+  setIsX(false)
+})
+
 it('should not treat a card tweet with a photo link as having media', () => {
   setIsX(true)
   document.body.innerHTML = `
@@ -502,13 +520,13 @@ describe('card detection in legacy frontend', () => {
     ).toBeTrue()
   })
 
-  it('should ignore the video in a card', () => {
+  it('should detect the video in a card', () => {
     expect(
       hasMedia(`
       <a href="/someone/status/1"><time></time></a>
       <div data-testid="card.wrapper"><video></video></div>
       `)
-    ).toBeFalse()
+    ).toBeTrue()
   })
 
   it('should keep the video followed by an absolute link', () => {

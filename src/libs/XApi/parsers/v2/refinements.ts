@@ -3,6 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
+import { readCardVideos } from '../videoCard'
 import Joi from 'joi'
 
 export const isTimelineAddEntries = (
@@ -41,7 +42,8 @@ export const isTweetWithVisibilityResults = (
   typeof (item as XApi.V2.TweetWithVisibilityResults).tweet === 'object'
 
 export const isMediaTweet = (tweet: XApi.V2.Tweet): boolean =>
-  (tweet.media_entities2?.length ?? 0) > 0
+  (tweet.media_entities2?.length ?? 0) > 0 ||
+  readCardVideos(tweet.card).length > 0
 
 const userSchema: Joi.ObjectSchema<XApi.V2.User> = Joi.object({
   __typename: Joi.valid('User').required(),
@@ -82,6 +84,24 @@ const tweetSchema: Joi.ObjectSchema<XApi.V2.Tweet> = Joi.object({
 
 export const isTweet = (item: unknown): item is XApi.V2.Tweet =>
   tweetSchema.validate(item).error === undefined
+
+export const restBodyV2Schema: Joi.ObjectSchema<XApi.V2.TweetResultByRestIdBody> =
+  Joi.object({
+    data: Joi.object({
+      tweet_result_by_rest_id: Joi.object({
+        result: Joi.object().required().unknown(true),
+      })
+        .required()
+        .unknown(true),
+    })
+      .required()
+      .unknown(true),
+  }).unknown(true)
+
+export const isRestIdTweetBody = (
+  body: unknown
+): body is XApi.V2.TweetResultByRestIdBody =>
+  restBodyV2Schema.validate(body).error === undefined
 
 // Accept only MediaGrid tweets whose media are all photos: grid gifs and
 // videos carry no variants, and a partly cached tweet would lose them.

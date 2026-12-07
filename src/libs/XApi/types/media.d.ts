@@ -25,7 +25,6 @@ declare namespace XApi {
 
   interface BaseMedia {
     type: string
-    media_url_https: string
     // Author-provided alt text; X sends null when absent
     ext_alt_text?: string | null
     // Optional field indicating external media availability
@@ -37,10 +36,12 @@ declare namespace XApi {
 
   interface ImageMedia extends BaseMedia {
     type: 'photo'
+    media_url_https: string
   }
 
   interface VideoMedia extends BaseMedia {
     type: 'video' | 'animated_gif'
+    media_url_https?: string
     video_info: {
       variants: VideoVariant[]
     }

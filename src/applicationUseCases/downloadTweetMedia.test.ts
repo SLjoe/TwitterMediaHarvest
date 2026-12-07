@@ -10,6 +10,7 @@ import { FilenameSetting } from '#domain/valueObjects/filenameSetting'
 import { AggregationToken } from '#domain/valueObjects/filenameSetting'
 import { Tweet } from '#domain/valueObjects/tweet'
 import { TweetInfo } from '#domain/valueObjects/tweetInfo'
+import { TweetMedia } from '#domain/valueObjects/tweetMedia'
 import { TweetUser } from '#domain/valueObjects/tweetUser'
 import PatternToken from '#enums/patternToken'
 import { MockTweetResponseCache } from '#mocks/caches/tweetResponseCache'
@@ -66,7 +67,13 @@ describe('DownloadTweetMedia', () => {
     hashtags: ['test'],
     user: mockTweetUser,
     images: [],
-    videos: [],
+    videos: [
+      new TweetMedia({
+        index: 0,
+        type: 'video',
+        url: 'https://video.twimg.com/video.mp4',
+      }),
+    ],
   })
 
   const mockTweetInfo = new TweetInfo({
@@ -92,6 +99,10 @@ describe('DownloadTweetMedia', () => {
   })
 
   describe('process', () => {
+    beforeEach(() => {
+      jest.spyOn(mockDownloadMediaFile, 'process').mockResolvedValue()
+    })
+
     it('should successfully download tweet using browser downloader', async () => {
       jest
         .spyOn(mockNativeFetchTweetSolution, 'process')
@@ -256,6 +267,22 @@ describe('DownloadTweetMedia', () => {
       expect(result).toBe(true) // Should still succeed even if history save fails
     })
 
+    it('reports failure without recording history when a post has no downloadable media', async () => {
+      jest
+        .spyOn(mockNativeFetchTweetSolution, 'process')
+        .mockResolvedValueOnce(toSuccessResult(generateTweet(false)))
+      const saveHistory = jest.spyOn(mockDownloadHistoryRepo, 'save')
+      const download = jest.spyOn(mockDownloadMediaFile, 'process')
+
+      const result = await downloadTweetMedia.process({
+        tweetInfo: mockTweetInfo,
+      })
+
+      expect(result).toBe(false)
+      expect(saveHistory).not.toHaveBeenCalled()
+      expect(download).not.toHaveBeenCalled()
+    })
+
     it('should use tweet cache from cache repository', async () => {
       jest
         .spyOn(mockDownloadSettingsRepo, 'get')
@@ -265,7 +292,7 @@ describe('DownloadTweetMedia', () => {
 
       const mockCacheGet = jest
         .spyOn(mockTweetResponseCache, 'get')
-        .mockResolvedValueOnce(toSuccessResult(generateTweet()))
+        .mockResolvedValueOnce(toSuccessResult(mockTweet))
 
       const mockSolutionProcess = jest.spyOn(
         mockNativeFetchTweetSolution,

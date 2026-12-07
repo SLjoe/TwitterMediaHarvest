@@ -158,17 +158,14 @@ const aricleHasPhoto = (article: HTMLElement): boolean => {
 
 /**
  * In X, a card's media wrapper is followed by a link with an absolute URL
- * ("From example.com"), unlike X's own relative links. That link renders with
- * the media; the overlay link on the video comes later. A tweet's own card
- * excludes other media of its own, but a quoted tweet can have its own card.
- * A live broadcast (Periscope-hosted video) links to `/i/broadcasts/` instead.
+ * ("From example.com"), unlike X's own relative links. Use that link to
+ * distinguish a card's photo preview from an attached photo.
  */
-const X_CARD_QUERY = [
-  'div + a[target="_blank"][href^="http"]',
-  'a[href^="/i/broadcasts/"]',
-]
-  .map(q => `${q}:not(article article *, [data-slot="embedded-tweet-frame"] *)`)
-  .join(', ')
+const X_CARD_QUERY =
+  'div + a[target="_blank"][href^="http"]:not(article article *, [data-slot="embedded-tweet-frame"] *)'
+
+const X_LIVE_BROADCAST_QUERY =
+  'a[href^="/i/broadcasts/"]:not(article article *, [data-slot="embedded-tweet-frame"] *)'
 
 /** In the legacy frontend, a quoted tweet is a link element, not an article. */
 const LEGACY_CARD_QUERY = '[data-testid="card.wrapper"]:not([role="link"] *)'
@@ -176,37 +173,32 @@ const LEGACY_CARD_QUERY = '[data-testid="card.wrapper"]:not([role="link"] *)'
 const isCardArticle = (article: HTMLElement): boolean =>
   elementExists(isX() ? X_CARD_QUERY : LEGACY_CARD_QUERY, article)
 
-const isVideoInQuotedContent = (ele: HTMLElement) =>
-  Boolean(ele?.closest('[role="link"]')?.querySelector('time'))
 const isPhotoInQuotedContent = (ele: HTMLElement) =>
   Boolean(
     ele?.closest('[id^="id"]:not([aria-labelledby])')?.querySelector('time')
   )
 
-/**
- * Get first video-like component from specified element.
- */
-const getFirstVideoComponentFrom = (
-  article: HTMLElement
-): HTMLElement | undefined =>
-  $<HTMLElement>('[data-testid="videoPlayer"]', article) ||
-  $<HTMLElement>('[data-testid="playButton"]', article) ||
-  $<HTMLElement>('[data-testid="videoComponent"]', article) ||
-  $<HTMLElement>('video', article)
-
-const articleHasVideo = (article: HTMLElement): boolean => {
-  const videoComponent = getFirstVideoComponentFrom(article)
-  if (!videoComponent) return false
-  return (
-    !isOwnByEmbedded(videoComponent) && !isVideoInQuotedContent(videoComponent)
-  )
-}
+const articleHasVideo = (article: HTMLElement): boolean =>
+  $$<HTMLElement>(
+    '[data-testid="videoPlayer"], [data-testid="playButton"], [data-testid="videoComponent"], video',
+    article
+  ).some(video => {
+    const embedded = video.closest('[data-slot="embedded-tweet-frame"]')
+    const owner = video.closest('article')
+    return embedded
+      ? embedded.parentElement?.closest('article') === article
+      : owner === article ||
+          owner?.parentElement?.closest('article') === article
+  })
 
 export const articleHasMedia = (article: HTMLElement) => {
   if (!article) return false
   if (isArticlePhotoMode(article)) return true
-  if (isCardArticle(article)) return false
-  return articleHasVideo(article) || aricleHasPhoto(article)
+  if (isX() && elementExists(X_LIVE_BROADCAST_QUERY, article)) return false
+  return (
+    articleHasVideo(article) ||
+    (!isCardArticle(article) && aricleHasPhoto(article))
+  )
 }
 
 export const findButton = (article: HTMLElement): HTMLElement | undefined =>

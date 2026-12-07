@@ -130,10 +130,12 @@ export class DownloadTweetMedia implements AsyncUseCase<
   }
 
   private async processDownload(tweetInfo: TweetInfo, tweet: Tweet) {
+    const downloadCommands = await this.createDownloadCommands(tweet)
+    if (!downloadCommands.length) return false
+
     await this.saveDownloadHistory(tweetToDownloadHistory(tweet))
 
     const downloader = await this.buildDownloader(tweetInfo)
-    const downloadCommands = await this.createDownloadCommands(tweet)
 
     await Promise.allSettled(
       downloadCommands.map(command => downloader.process(command))

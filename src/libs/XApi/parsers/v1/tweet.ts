@@ -11,7 +11,7 @@ import {
   toErrorResult,
   toSuccessResult,
 } from '#utils/result'
-import { makeEmptyMediaCollection, parseMedias } from '../tweetMedia'
+import { parseMedias, parseTweetMedias } from '../tweetMedia'
 import {
   Instruction,
   isMediaTweet,
@@ -29,10 +29,26 @@ import {
 
 type TweetLikes = Array<XApi.Tweet | XApi.TweetLike>
 
+const getAttachedMedia = (tweet: XApi.Tweet): XApi.Media[] =>
+  isMediaTweet(tweet) ? tweet.legacy.extended_entities.media : []
+
 export const parseTweet = (tweetResult: XApi.TweetLike | XApi.Tweet): Tweet => {
-  const media = isMediaTweet(tweetResult)
-    ? parseMedias(tweetResult.legacy.extended_entities.media)
-    : makeEmptyMediaCollection()
+  const media = parseTweetMedias(
+    getAttachedMedia(tweetResult),
+    tweetResult.card,
+    () => {
+      if (!tweetResult.quoted_status_result?.result) return
+      const quoted = retrieveTweetFromTweetResult(
+        tweetResult.quoted_status_result
+      )
+      if (isSuccessResult(quoted) && quoted.value.legacy) {
+        return parseTweetMedias(
+          getAttachedMedia(quoted.value),
+          quoted.value.card
+        )
+      }
+    }
+  )
 
   const userResult = tweetResult.core.user_results.result
 
@@ -106,7 +122,7 @@ export const retrieveTweetsFromDeviceFollow = (
   }, [])
 }
 
-export const eagerParseTweet = (tweetResult: XApi.TweetLike): Tweet[] => {
+export const eagerParseTweet = (tweetResult: XApi.Tweet): Tweet[] => {
   const tweets = [parseTweet(tweetResult)]
 
   if (isRetweet(tweetResult)) {

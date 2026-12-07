@@ -110,7 +110,7 @@ export default (env, argv) => {
   const isProduction = isProductionMode(argv)
   const VERSION = version
   const BROWSER = getTarget(env)
-  const VERSION_NAME = `${VERSION} (${BROWSER})`
+  const VERSION_NAME = `${VERSION} (${BROWSER}${BROWSER === 'chrome' ? ', fork' : ''})`
   const isSelfSign = 'self-sign' in env
   const isFirefox = BROWSER === 'firefox'
   const isChrome = BROWSER === 'chrome'
@@ -152,10 +152,6 @@ export default (env, argv) => {
 
               if (!isProduction) {
                 manifest = appendDevelopmentManifestAttributes(manifest)
-              }
-
-              if (isChrome && isProduction) {
-                manifest['key'] = PublicKey.chrome
               }
 
               if (isEdge && !isProduction) {

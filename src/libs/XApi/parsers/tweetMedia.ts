@@ -4,75 +4,76 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { TweetMedia } from '#domain/valueObjects/tweetMedia'
+import { readCardVideos } from './videoCard'
 
 type MediaCollection = { images: TweetMedia[]; videos: TweetMedia[] }
 
-export const makeEmptyMediaCollection = (): MediaCollection => ({
-  images: [],
-  videos: [],
-})
+export const parseTweetMedias = (
+  medias: XApi.Media[],
+  card: unknown,
+  readQuote?: () => MediaCollection | undefined
+): MediaCollection => {
+  const own = parseMedias(medias.length ? medias : readCardVideos(card))
+  if (own.images.length || own.videos.length) return own
+
+  const quoted = readQuote?.()
+  if (!quoted?.videos.some(video => video.isAvailable)) return own
+  return {
+    videos: quoted.videos,
+    images: quoted.images.filter(image => image.isThumbnail),
+  }
+}
 
 export const parseMedias = (medias: XApi.Media[]): MediaCollection => {
-  let imageIndex = 0
-  let videoIndex = 0
+  const images: TweetMedia[] = []
+  const videos: TweetMedia[] = []
 
-  const increaseImageIdx = () => (imageIndex += 1)
-  const increaseVideoIndex = () => (videoIndex += 1)
-
-  return medias.reduce<MediaCollection>((mediaCollection, media) => {
-    const imageAvailable = !(
-      media.ext_media_availability &&
-      typeof media.ext_media_availability.status === 'string' &&
-      media.ext_media_availability.status === 'Unavailable'
-    )
-
-    mediaCollection.images.push(
-      new TweetMedia({
-        index: imageIndex,
-        type: media.type === 'photo' ? 'photo' : 'thumbnail',
-        url: media.media_url_https,
-        available: imageAvailable,
-        ...altTextProp(media),
-      })
-    )
-    increaseImageIdx()
-
-    if (isVideoMedia(media)) {
-      const url = parseBestVideoVariant(media)
-      if (url) {
-        const videoAvailable = !(
-          media.ext_media_availability &&
-          typeof media.ext_media_availability.status === 'string' &&
-          media.ext_media_availability.status === 'Unavailable'
-        )
-
-        mediaCollection.videos.push(
-          new TweetMedia({
-            index: videoIndex,
-            type: 'video',
-            url: url,
-            available: videoAvailable,
-            ...altTextProp(media),
-          })
-        )
-        increaseVideoIndex()
-      }
+  for (const media of medias) {
+    const mediaProps = {
+      available: media.ext_media_availability?.status !== 'Unavailable',
+      ...altTextProp(media),
+    }
+    if (media.media_url_https) {
+      images.push(
+        new TweetMedia({
+          index: images.length,
+          type: media.type === 'photo' ? 'photo' : 'thumbnail',
+          url: media.media_url_https,
+          ...mediaProps,
+        })
+      )
     }
 
-    return mediaCollection
-  }, makeEmptyMediaCollection())
+    const url = isVideoMedia(media) ? parseBestVideoVariant(media) : undefined
+    if (url) {
+      videos.push(
+        new TweetMedia({
+          index: videos.length,
+          type: 'video',
+          url,
+          ...mediaProps,
+        })
+      )
+    }
+  }
+  return { images, videos }
 }
 
 // Spread only when present so props stay unchanged for media without alt text
 const altTextProp = (media: XApi.Media) =>
   media.ext_alt_text ? { altText: media.ext_alt_text } : {}
 
-const parseBestVideoVariant = (media: XApi.VideoMedia): string | undefined =>
-  media.video_info.variants
-    .filter(isMp4)
-    .reduce((prevVariant, currVariant) =>
-      currVariant?.bitrate >= prevVariant?.bitrate ? currVariant : prevVariant
-    ).url
+const parseBestVideoVariant = (media: XApi.VideoMedia): string | undefined => {
+  let best: XApi.Mp4Variant | undefined
+  for (const variant of media.video_info?.variants ?? []) {
+    if (
+      isMp4(variant) &&
+      (!best || (variant.bitrate ?? 0) >= (best.bitrate ?? 0))
+    )
+      best = variant
+  }
+  return best?.url
+}
 
 const isVideoMedia = (media: XApi.Media): media is XApi.VideoMedia =>
   media.type === 'animated_gif' || media.type === 'video'

@@ -15,6 +15,15 @@ import {
   retrieveTweetFromTweetResult,
   retrieveTweetsFromInstruction,
 } from '../parsers/v1/tweet'
+import {
+  isRestIdTweetBody as isRestIdTweetBodyV2,
+  isTimelineAddEntries as isTimelineAddEntriesV2,
+} from '../parsers/v2/refinements'
+import {
+  parseTweet as parseTweetV2,
+  retrieveTweetFromTweetResult as retrieveTweetFromTweetResultV2,
+  retrieveTweetsFromInstruction as retrieveTweetsFromInstructionV2,
+} from '../parsers/v2/tweet'
 import { GraphQLCommand, Query } from './graphql'
 import type {
   CacheAble,
@@ -72,20 +81,44 @@ export abstract class FetchTweetCommand
           )
     }
 
-    if (isTweetDetailBody(body)) {
-      const [addEntriesInstruction] =
-        body.data.threaded_conversation_with_injections_v2.instructions.filter(
-          Instruction.isTimelineAddEntries
-        )
+    if (isRestIdTweetBodyV2(body)) {
+      const tweet = retrieveTweetFromTweetResultV2(
+        body.data.tweet_result_by_rest_id
+      )
+      return tweet.value
+        ? toSuccessResult(parseTweetV2(tweet.value))
+        : toErrorResult(
+            new ParseTweetError('Invalid body', { cause: tweet.error })
+          )
+    }
 
-      if (!addEntriesInstruction)
+    if (isTweetDetailBody(body)) {
+      const instructions: (XApi.Instruction | XApi.V2.Instruction)[] =
+        body.data.threaded_conversation_with_injections_v2.instructions
+      const addEntriesInstruction = instructions
+        .filter(instruction => 'type' in instruction)
+        .find(Instruction.isTimelineAddEntries)
+      const addEntriesInstructionV2 = instructions
+        .filter(instruction => '__typename' in instruction)
+        .find(isTimelineAddEntriesV2)
+
+      if (!addEntriesInstruction && !addEntriesInstructionV2)
         return toErrorResult(new ParseTweetError('Invalid instructions'))
+
+      if (addEntriesInstructionV2) {
+        const tweet = retrieveTweetsFromInstructionV2(
+          addEntriesInstructionV2
+        ).find(tweet => tweet.rest_id === this.config.tweetId)
+        if (tweet) return toSuccessResult(parseTweetV2(tweet))
+      }
 
       // TODO: Maybe we should let the retriever has an early return mechanism
       // when it finds target tweet.
-      const [targetTweet] = retrieveTweetsFromInstruction(
-        addEntriesInstruction
-      ).filter(tweet => tweet.rest_id === this.config.tweetId)
+      const targetTweet =
+        addEntriesInstruction &&
+        retrieveTweetsFromInstruction(addEntriesInstruction).find(
+          tweet => tweet.rest_id === this.config.tweetId
+        )
 
       if (!targetTweet)
         return toErrorResult(

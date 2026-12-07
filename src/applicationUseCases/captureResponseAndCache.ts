@@ -18,6 +18,7 @@ import {
   isMediaGridTweet,
   isMediaTweet as isMediaTweetV2,
   isTweet as isTweetV2,
+  restBodyV2Schema,
 } from '#libs/XApi/parsers/v2/refinements'
 import {
   parseMediaGridTweet,
@@ -27,6 +28,7 @@ import {
   tweetNodesFromInstruction,
   withRetweetedTweet,
 } from '#libs/XApi/parsers/v2/tweet'
+import { readCardVideos } from '#libs/XApi/parsers/videoCard'
 import { ResponseType } from '#libs/webExtMessage'
 import { isErrorResult, toErrorResult, toSuccessResult } from '#utils/result'
 import Joi from 'joi'
@@ -78,9 +80,10 @@ export class CaptureResponseAndCache implements AsyncUseCase<
 
     const result = retrieveTweetFromTweetResult(value.data.tweetResult)
     if (isErrorResult(result)) return
-    if (!isMediaTweet(result.value)) return
+    if (!canCacheLegacyTweet(result.value)) return
 
-    return this.cacheTweets(parseTweet(result.value))
+    const tweet = parseTweet(result.value)
+    if (tweet.medias.length) return this.cacheTweets(tweet)
   }
 
   protected async processTweetDetailResponse(
@@ -549,19 +552,6 @@ const tweetDetailV2 = v2Timeline(
   'threaded_conversation_with_injections_v2'
 )
 
-const restBodyV2Schema: Joi.ObjectSchema<XApi.V2.TweetResultByRestIdBody> =
-  Joi.object({
-    data: Joi.object({
-      tweet_result_by_rest_id: Joi.object({
-        result: Joi.object().required().unknown(true),
-      })
-        .required()
-        .unknown(true),
-    })
-      .required()
-      .unknown(true),
-  }).unknown(true)
-
 const deviceFollowBodySchema: Joi.ObjectSchema<XApi.NotificationDeviceFollowBody> =
   Joi.object({
     globalObjects: Joi.object({
@@ -582,6 +572,11 @@ function validateBody<T>(body: string, schema: Joi.ObjectSchema<T>): Result<T> {
   return toSuccessResult(value)
 }
 
+const canCacheLegacyTweet = (tweet: XApi.Tweet) =>
+  isMediaTweet(tweet) ||
+  Boolean(tweet.quoted_status_result) ||
+  readCardVideos(tweet.card).length > 0
+
 function retriveMediaTweetsFromInstructions(instructions: XApi.Instruction[]) {
   return instructions
     .reduce<XApi.Tweet[]>(
@@ -589,16 +584,17 @@ function retriveMediaTweetsFromInstructions(instructions: XApi.Instruction[]) {
         tweets.concat(retrieveTweetsFromInstruction(instruction)),
       []
     )
-    .filter(isMediaTweet)
-    .map(eagerParseTweet)
-    .flat()
+    .filter(canCacheLegacyTweet)
+    .flatMap(eagerParseTweet)
+    .filter(tweet => tweet.medias.length > 0)
 }
 
 function parseMediaTweetsV2(tweets: XApi.V2.Tweet[]) {
   return tweets
     .flatMap(withRetweetedTweet)
-    .filter(isMediaTweetV2)
+    .filter(tweet => isMediaTweetV2(tweet) || tweet.quoted_tweet_results)
     .map(parseTweetV2)
+    .filter(tweet => tweet.medias.length > 0)
 }
 
 function parseTimelineV2(instructions: XApi.V2.Instruction[]) {

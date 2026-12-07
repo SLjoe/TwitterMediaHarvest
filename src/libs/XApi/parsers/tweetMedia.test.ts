@@ -1,4 +1,88 @@
-import { parseMedias } from './tweetMedia'
+import { parseMedias, parseTweetMedias } from './tweetMedia'
+
+describe('parseTweetMedias website card fallback', () => {
+  const mp4 = 'https://video.twimg.com/video.mp4?tag=14'
+  const media = {
+    type: 'video',
+    media_url_https: 'https://pbs.twimg.com/amplify_video_thumb/video.jpg',
+    video_info: { variants: [{ content_type: 'video/mp4', url: mp4 }] },
+  }
+  const card = (stringValue: string) => ({
+    legacy: {
+      binding_values: [
+        { key: 'unified_card', value: { string_value: stringValue } },
+      ],
+    },
+  })
+  const wrap = (mediaEntity: unknown) =>
+    card(JSON.stringify({ media_entities: { '13_1': mediaEntity } }))
+
+  it('uses a valid MP4 even when the card lacks a thumbnail', () => {
+    const result = parseTweetMedias(
+      [],
+      wrap({ ...media, media_url_https: null })
+    )
+    expect(result.videos.map(video => video.getVariantUrl('orig'))).toEqual([
+      mp4,
+    ])
+    expect(result.images).toEqual([])
+  })
+
+  it('prefers standard attachments when present', () => {
+    const photo = 'https://pbs.twimg.com/media/photo.jpg'
+    const result = parseTweetMedias(
+      [{ type: 'photo', media_url_https: photo }],
+      wrap(media)
+    )
+    expect(result.videos).toEqual([])
+    expect(result.images.map(image => image.mapBy(props => props.url))).toEqual(
+      [photo]
+    )
+  })
+
+  it.each([
+    { name: 'a photo preview', input: wrap({ ...media, type: 'photo' }) },
+    { name: 'malformed card JSON', input: card('{') },
+    { name: 'malformed media', input: wrap(null) },
+    {
+      name: 'a video marked unavailable',
+      input: wrap({
+        ...media,
+        ext_media_availability: { status: 'Unavailable' },
+      }),
+    },
+    {
+      name: 'a playlist without an MP4',
+      input: wrap({
+        ...media,
+        video_info: {
+          variants: [
+            {
+              content_type: 'application/x-mpegURL',
+              url: 'https://video.twimg.com/video.m3u8',
+            },
+          ],
+        },
+      }),
+    },
+    {
+      name: 'an MP4 on another host',
+      input: wrap({
+        ...media,
+        video_info: {
+          variants: [
+            {
+              content_type: 'video/mp4',
+              url: 'https://video.twimg.com.example.com/video.mp4',
+            },
+          ],
+        },
+      }),
+    },
+  ])('returns no media for $name', ({ input }) => {
+    expect(parseTweetMedias([], input)).toEqual({ images: [], videos: [] })
+  })
+})
 
 describe('parseMedias alt text parsing', () => {
   const gifVariants = [

@@ -99,7 +99,9 @@ export default class XMediaObserver implements IHarvestObserver {
       const grids = new Set<HTMLElement>()
       for (const { target } of mutations) {
         if (!(target instanceof Element)) continue
-        const article = target.closest('article')
+        const closestArticle = target.closest('article')
+        const article =
+          closestArticle?.parentElement?.closest('article') ?? closestArticle
         if (article instanceof HTMLElement && canArticleBeAppended(article))
           articles.add(article)
         // The media grid grows inside its stream item, which the stream observer can't see.

@@ -103,6 +103,8 @@ declare namespace XApi.V2 {
       hashtag_entities?: { indices: [number, number]; text: string }[]
     }
     media_entities2?: XApi.Media[]
+    card?: unknown
+    quoted_tweet_results?: TweetResult
     legacy?: {
       retweeted_status_results?: TweetResult
     }

@@ -80,7 +80,7 @@ describe('unit test for new-format tweet parser', () => {
     ['BookmarkTimeline', 15, 15, 15],
     ['tweetNotificationsQuery', 19, 28, 17],
     ['ListTimeline', 9, 13, 7],
-    ['HomeTimeline', 35, 39, 34],
+    ['HomeTimeline', 35, 39, 35],
   ])(
     'should retrieve tweets from %s',
     (responseName, tweetCount, withRetweetedCount, mediaCount) => {
@@ -92,6 +92,34 @@ describe('unit test for new-format tweet parser', () => {
       expect(withRetweeted.filter(isMediaTweet)).toHaveLength(mediaCount)
     }
   )
+
+  it('parses the highest-bitrate MP4 from the captured X website card', () => {
+    const tweet = retrieveTweets('HomeTimeline').find(
+      tweet => tweet.rest_id === '2100311609683898844'
+    )!
+    expect(tweet.media_entities2).toEqual([])
+
+    const media = parseTweet(tweet)
+    expect(media.videos.map(video => video.getVariantUrl('orig'))).toEqual([
+      'https://video.twimg.com/amplify_video/2100311040550391808/vid/avc1/720x900/iQNb1zrfv8COn8N1.mp4?tag=14',
+    ])
+    expect(media.images).toHaveLength(1)
+    expect(media.images[0].isThumbnail).toBe(true)
+  })
+
+  it('resolves the original MP4 when the wrapper has no video of its own', () => {
+    const wrapper = retrieveTweets('SearchByRawQuery').find(
+      tweet => tweet.rest_id === '2118619808107508153'
+    )!
+    expect(wrapper.media_entities2).toEqual([])
+
+    const tweet = parseTweet(wrapper)
+    expect(tweet.id).toBe(wrapper.rest_id)
+    expect(tweet.videos.map(video => video.getVariantUrl('orig'))).toEqual([
+      'https://video.twimg.com/amplify_video/2118412669778886656/vid/avc1/1920x1080/K9zxiRG4r-IQyFeW.mp4?tag=29',
+    ])
+    expect(tweet.images.every(image => image.isThumbnail)).toBe(true)
+  })
 
   it('should parse a media tweet from a timeline module', () => {
     const tweet = retrieveTweets('SearchByRawQuery').find(

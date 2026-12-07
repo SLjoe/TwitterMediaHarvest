@@ -25,11 +25,7 @@ export const isTimelineTweet = (
 
 export const isMediaTweet = (
   tweet: XApi.TweetLike | XApi.Tweet
-): tweet is XApi.MediaTweet => {
-  const entities = tweet?.legacy?.entities ?? tweet?.legacy?.extended_entities
-  if (!entities) return false
-  return Object.hasOwn(entities, 'media')
-}
+): tweet is XApi.MediaTweet => isMediaTweetLegacy(tweet.legacy)
 
 export const isMediaTweetLegacy = (
   tweet: XApi.TweetLegacy
@@ -39,11 +35,12 @@ export const isMediaTweetLegacy = (
   return (
     typeof extendedEntities === 'object' &&
     extendedEntities !== null &&
-    Object.hasOwn(extendedEntities, 'media')
+    'media' in extendedEntities &&
+    Array.isArray(extendedEntities.media)
   )
 }
 
-export const isRetweet = (tweet: XApi.TweetLike): tweet is XApi.RetweetTweet =>
+export const isRetweet = (tweet: XApi.Tweet): tweet is XApi.RetweetTweet =>
   'retweeted_status_result' in tweet.legacy
 
 export const isTweetTombstone = (

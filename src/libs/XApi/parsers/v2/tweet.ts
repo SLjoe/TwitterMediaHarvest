@@ -12,7 +12,7 @@ import {
   toSuccessResult,
 } from '#utils/result'
 import { extractHashtags } from '../hashtag'
-import { parseMedias } from '../tweetMedia'
+import { parseMedias, parseTweetMedias } from '../tweetMedia'
 import {
   isTimelineAddEntries,
   isTimelineAddToModule,
@@ -25,7 +25,20 @@ import {
 } from './refinements'
 
 export const parseTweet = (tweet: XApi.V2.Tweet): Tweet => {
-  const media = parseMedias(tweet.media_entities2 ?? [])
+  const media = parseTweetMedias(
+    tweet.media_entities2 ?? [],
+    tweet.card,
+    () => {
+      if (!tweet.quoted_tweet_results) return
+      const quoted = retrieveTweetFromTweetResult(tweet.quoted_tweet_results)
+      if (isSuccessResult(quoted)) {
+        return parseTweetMedias(
+          quoted.value.media_entities2 ?? [],
+          quoted.value.card
+        )
+      }
+    }
+  )
   const user = tweet.core.user_results.result
 
   return new Tweet({
