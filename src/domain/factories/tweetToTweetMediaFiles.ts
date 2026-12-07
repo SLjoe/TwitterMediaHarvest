@@ -71,10 +71,16 @@ const mediaToSerial: Factory<TweetMedia, number> = media =>
 
 const mediaToParsedPath: Factory<TweetMedia, path.ParsedPath> = media => {
   const url = media.mapBy(props => new URL(props.url))
-
-  for (const key of url.searchParams.keys()) {
-    url.searchParams.delete(key)
+  const parsedPath = path.parse(url.pathname)
+  const format = url.searchParams.get('format')?.toLowerCase()
+  if (
+    !parsedPath.ext &&
+    !media.isVideo &&
+    url.hostname === 'pbs.twimg.com' &&
+    format &&
+    /^(?:jpe?g|png|webp|gif|avif)$/.test(format)
+  ) {
+    parsedPath.ext = `.${format}`
   }
-
-  return path.parse(url.pathname)
+  return parsedPath
 }

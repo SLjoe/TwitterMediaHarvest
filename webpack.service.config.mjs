@@ -110,7 +110,7 @@ export default (env, argv) => {
   const isProduction = isProductionMode(argv)
   const VERSION = version
   const BROWSER = getTarget(env)
-  const VERSION_NAME = `${VERSION} (${BROWSER}${BROWSER === 'chrome' ? ', fork' : ''})`
+  const VERSION_NAME = `${VERSION} (${BROWSER}${BROWSER === 'chrome' ? ', fork r2' : ''})`
   const isSelfSign = 'self-sign' in env
   const isFirefox = BROWSER === 'firefox'
   const isChrome = BROWSER === 'chrome'

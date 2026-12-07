@@ -10,20 +10,28 @@ import { getVersion } from '#utils/runtime'
 import { AWSCredentailToCognitoIdentityCredentials } from '../mappers/awsCredential'
 import { syncWebExtStorage } from './proxy'
 
-const awsCredentialRepo = new AWSCredentialRepository(syncWebExtStorage, {
-  identityPoolId: process.env['IDENTITY_POOL_ID'],
-  region: process.env['IDENTITY_POOL_REGION'],
-})
+const makeAwsClient = () => {
+  const identityPoolId = process.env['IDENTITY_POOL_ID']?.trim()
+  const region = process.env['IDENTITY_POOL_REGION']?.trim()
+  const apiKey = process.env['API_KEY']?.trim()
+  const hostName = process.env['API_HOSTNAME']?.trim()
+  if (!identityPoolId || !region || !apiKey || !hostName) return
 
-export const awsClient = new AwsApiClient({
-  apiKey: process.env['API_KEY'],
-  clientVersion: getVersion(),
-  hostName: process.env['API_HOSTNAME'],
-  region: 'ap-northeast-1',
-  credentials: async () => {
-    const credential = await awsCredentialRepo.get()
-    return AWSCredentailToCognitoIdentityCredentials(credential)
-  },
-})
+  const awsCredentialRepo = new AWSCredentialRepository(syncWebExtStorage, {
+    identityPoolId,
+    region,
+  })
+  return new AwsApiClient({
+    apiKey,
+    clientVersion: getVersion(),
+    hostName,
+    region: 'ap-northeast-1',
+    credentials: async () => {
+      const credential = await awsCredentialRepo.get()
+      return AWSCredentailToCognitoIdentityCredentials(credential)
+    },
+  })
+}
 
+export const awsClient = makeAwsClient()
 export const xApiClient = new XApiClient({ timeout: 10000 })

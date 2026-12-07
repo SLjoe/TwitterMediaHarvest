@@ -54,31 +54,35 @@ const initEventPublisher = (eventPublisher?: DomainEventPublisher) => {
     usageStatisticsRepo,
     downloadRepo
   )
-  const syncClientInfoWithLock = syncClient(() =>
-    acquireWebLock(LockCriteria.ClientSync, {
-      ifAvailable: true,
-      mode: 'exclusive',
-    })
-  )(clientRepo)
-  const setUser = setMonitorUser(clientRepo)
+  const syncHandlers = clientRepo
+    ? [
+        syncClient(() =>
+          acquireWebLock(LockCriteria.ClientSync, {
+            ifAvailable: true,
+            mode: 'exclusive',
+          })
+        )(clientRepo),
+      ]
+    : []
+  const clientInfoHandlers = clientRepo
+    ? [showClientInfoInConsole(clientRepo), setMonitorUser(clientRepo)]
+    : []
+  const installClientHandlers = clientRepo
+    ? [initClient(clientRepo, runtime.setUninstallURL), ...clientInfoHandlers]
+    : []
 
   publisher
-    .register('runtime:status:installed', [
-      initClient(clientRepo, runtime.setUninstallURL),
-      showClientInfoInConsole(clientRepo),
-      setUser,
-    ])
+    .register('runtime:status:installed', installClientHandlers)
     .register('runtime:status:updated', [
       showUpdateMessageInConsole,
-      showClientInfoInConsole(clientRepo),
-      setUser,
+      ...clientInfoHandlers,
       async () => await nativeFetchTweetSolution.clearCacheStorage(),
       async () =>
         await warningSettingsRepo.save({ ignoreFilenameOverwritten: false }),
     ])
     .register('download:status:dispatched:aria2', [
       increaseUsageStats,
-      syncClientInfoWithLock,
+      ...syncHandlers,
     ])
     .register('download:status:dispatched:browser', [
       recordDispatchedDownloadConfiguration(downloadRecordRepo),
@@ -86,7 +90,7 @@ const initEventPublisher = (eventPublisher?: DomainEventPublisher) => {
     .register('download:status:completed', [
       checkCompletedDownload(downloadRepo, downloadRecordRepo),
       increaseUsageStats,
-      syncClientInfoWithLock,
+      ...syncHandlers,
       cleanDownloadRecord,
     ])
     .register('download:status:interrupted', [
@@ -122,7 +126,6 @@ const initEventPublisher = (eventPublisher?: DomainEventPublisher) => {
       'notification:tweetFetchError:viewButton:clicked',
       openFailedTweetInNewTab
     )
-    .register('client:synced', setUser)
     .register('download:status:failed:browser', [
       // TODO: Handle brower download failed event
     ])
@@ -141,6 +144,9 @@ const initEventPublisher = (eventPublisher?: DomainEventPublisher) => {
     .register('notification:filenameOverwritten:self:clicked', [
       openDiagnosticsPageInNewTab,
     ])
+
+  if (clientRepo)
+    publisher.register('client:synced', setMonitorUser(clientRepo))
 
   if (__METRICS__) {
     publisher

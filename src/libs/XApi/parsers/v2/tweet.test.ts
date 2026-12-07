@@ -72,7 +72,7 @@ const withVisibility = (tweet: XApi.V2.Tweet) => ({
 describe('unit test for new-format tweet parser', () => {
   it.each([
     ['UserOriginalsTimeline', 20, 20, 6],
-    ['SearchByRawQuery', 21, 21, 19],
+    ['SearchByRawQuery', 21, 21, 20],
     ['UserRepliesTimeline', 40, 40, 5],
     ['UserRepostsTimeline', 20, 40, 33],
     ['UserVideoTimeline', 19, 19, 19],
@@ -80,7 +80,7 @@ describe('unit test for new-format tweet parser', () => {
     ['BookmarkTimeline', 15, 15, 15],
     ['tweetNotificationsQuery', 19, 28, 17],
     ['ListTimeline', 9, 13, 7],
-    ['HomeTimeline', 35, 39, 35],
+    ['HomeTimeline', 35, 39, 39],
   ])(
     'should retrieve tweets from %s',
     (responseName, tweetCount, withRetweetedCount, mediaCount) => {

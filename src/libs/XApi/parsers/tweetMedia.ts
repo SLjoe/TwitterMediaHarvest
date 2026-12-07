@@ -4,7 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { TweetMedia } from '#domain/valueObjects/tweetMedia'
-import { readCardVideos } from './videoCard'
+import { readCardMedia } from './cardMedia'
 
 type MediaCollection = { images: TweetMedia[]; videos: TweetMedia[] }
 
@@ -13,7 +13,7 @@ export const parseTweetMedias = (
   card: unknown,
   readQuote?: () => MediaCollection | undefined
 ): MediaCollection => {
-  const own = parseMedias(medias.length ? medias : readCardVideos(card))
+  const own = parseMedias(medias.length ? medias : readCardMedia(card))
   if (own.images.length || own.videos.length) return own
 
   const quoted = readQuote?.()

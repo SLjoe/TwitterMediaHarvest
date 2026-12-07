@@ -36,6 +36,15 @@ describe('unit test for About component', () => {
     unmount()
   })
 
+  it('renders without a cloud client', () => {
+    render(<About cleanCache={jest.fn()} />)
+
+    expect(screen.getByTestId('clean-cache-btn')).toBeInTheDocument()
+    expect(
+      screen.queryByText('xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx')
+    ).toBeNull()
+  })
+
   it('action button can clean cache', async () => {
     const mockCleanCache = jest.fn(async () => {})
     const { container, unmount } = render(

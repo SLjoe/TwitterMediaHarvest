@@ -28,7 +28,9 @@ export const filenameSettingsRepo = new V4FilenameSettingsRepository(
 )
 
 // Local
-export const clientRepo = new AWSClientRepository(awsClient, localWebExtStorage)
+export const clientRepo = awsClient
+  ? new AWSClientRepository(awsClient, localWebExtStorage)
+  : undefined
 export const downloadSettingsRepo = new DownloadSettingsRepository(
   localWebExtStorage
 )

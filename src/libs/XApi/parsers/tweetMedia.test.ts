@@ -40,8 +40,69 @@ describe('parseTweetMedias website card fallback', () => {
     )
   })
 
+  it('supports an X-hosted photo in a unified card', () => {
+    const url = 'https://pbs.twimg.com/media/cover.jpg'
+    const result = parseTweetMedias(
+      [],
+      wrap({ type: 'photo', media_url_https: url })
+    )
+    expect(result.images.map(image => image.mapBy(props => props.url))).toEqual(
+      [url]
+    )
+  })
+
+  const coverUrl =
+    'https://pbs.twimg.com/card_img/123/cover?format=jpg&name=orig'
+  const summaryBindings = {
+    summary_photo_image: {
+      image_value: {
+        url: 'https://pbs.twimg.com/card_img/123/cover?format=jpg&name=600x314',
+      },
+    },
+    summary_photo_image_original: { image_value: { url: coverUrl } },
+    card_url: { string_value: 'https://example.com/article' },
+  }
+
   it.each([
-    { name: 'a photo preview', input: wrap({ ...media, type: 'photo' }) },
+    {
+      name: 'GraphQL bindings',
+      value: {
+        legacy: {
+          name: 'summary_large_image',
+          binding_values: Object.entries(summaryBindings).map(
+            ([key, value]) => ({ key, value })
+          ),
+        },
+      },
+    },
+    {
+      name: 'keyed bindings',
+      value: { name: 'summary_large_image', binding_values: summaryBindings },
+    },
+  ])('selects the original-size summary image from $name', ({ value }) => {
+    const { images, videos } = parseTweetMedias([], value)
+    expect(videos).toEqual([])
+    expect(images.map(image => image.getVariantUrl('orig'))).toEqual([coverUrl])
+  })
+
+  it.each([
+    {
+      name: 'a video thumbnail mislabeled as a photo',
+      input: wrap({ ...media, type: 'photo' }),
+    },
+    {
+      name: 'a summary photo from another host',
+      input: {
+        name: 'summary_large_image',
+        binding_values: {
+          summary_photo_image_original: {
+            image_value: {
+              url: 'https://pbs.twimg.com.example.com/card_img/123/cover.jpg',
+            },
+          },
+        },
+      },
+    },
     { name: 'malformed card JSON', input: card('{') },
     { name: 'malformed media', input: wrap(null) },
     {

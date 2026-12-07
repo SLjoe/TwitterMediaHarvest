@@ -140,7 +140,7 @@ const getArticleAnchor = (article: HTMLElement) => {
 
 const historyAnchorPattern = /\/history$/
 
-const aricleHasPhoto = (article: HTMLElement): boolean => {
+const articleHasPhoto = (article: HTMLElement): boolean => {
   if (isArticlePhotoMode(article)) return true
   const articleAnchor = getArticleAnchor(article)
   if (!articleAnchor) return false
@@ -158,8 +158,7 @@ const aricleHasPhoto = (article: HTMLElement): boolean => {
 
 /**
  * In X, a card's media wrapper is followed by a link with an absolute URL
- * ("From example.com"), unlike X's own relative links. Use that link to
- * distinguish a card's photo preview from an attached photo.
+ * ("From example.com"), unlike X's own relative links.
  */
 const X_CARD_QUERY =
   'div + a[target="_blank"][href^="http"]:not(article article *, [data-slot="embedded-tweet-frame"] *)'
@@ -167,16 +166,33 @@ const X_CARD_QUERY =
 const X_LIVE_BROADCAST_QUERY =
   'a[href^="/i/broadcasts/"]:not(article article *, [data-slot="embedded-tweet-frame"] *)'
 
-/** In the legacy frontend, a quoted tweet is a link element, not an article. */
-const LEGACY_CARD_QUERY = '[data-testid="card.wrapper"]:not([role="link"] *)'
-
-const isCardArticle = (article: HTMLElement): boolean =>
-  elementExists(isX() ? X_CARD_QUERY : LEGACY_CARD_QUERY, article)
-
 const isPhotoInQuotedContent = (ele: HTMLElement) =>
   Boolean(
     ele?.closest('[id^="id"]:not([aria-labelledby])')?.querySelector('time')
   )
+
+const CDN_CARD_IMAGE_QUERY =
+  'img[src^="https://pbs.twimg.com/card_img/"], [style*="https://pbs.twimg.com/card_img/"]'
+const CDN_MEDIA_IMAGE_QUERY =
+  'img[src^="https://pbs.twimg.com/media/"], [style*="https://pbs.twimg.com/media/"]'
+
+const articleHasCardPhoto = (article: HTMLElement): boolean => {
+  const belongsToArticle = (image: HTMLElement) =>
+    image.closest('article') === article &&
+    !isOwnByEmbedded(image) &&
+    !isPhotoInQuotedContent(image)
+  if ($$<HTMLElement>(CDN_CARD_IMAGE_QUERY, article).some(belongsToArticle))
+    return true
+
+  const cardWrappers = isX()
+    ? $$(X_CARD_QUERY, article).flatMap(link =>
+        link.previousElementSibling ? [link.previousElementSibling] : []
+      )
+    : $$('[data-testid="card.wrapper"]', article)
+  return cardWrappers.some(wrapper =>
+    $$<HTMLElement>(CDN_MEDIA_IMAGE_QUERY, wrapper).some(belongsToArticle)
+  )
+}
 
 const articleHasVideo = (article: HTMLElement): boolean =>
   $$<HTMLElement>(
@@ -197,7 +213,8 @@ export const articleHasMedia = (article: HTMLElement) => {
   if (isX() && elementExists(X_LIVE_BROADCAST_QUERY, article)) return false
   return (
     articleHasVideo(article) ||
-    (!isCardArticle(article) && aricleHasPhoto(article))
+    articleHasPhoto(article) ||
+    articleHasCardPhoto(article)
   )
 }
 

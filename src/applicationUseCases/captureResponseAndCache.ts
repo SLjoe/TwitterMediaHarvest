@@ -6,6 +6,7 @@
 import type { ICache } from '#domain/repositories/cache'
 import type { AsyncUseCase } from '#domain/useCases/base'
 import type { Tweet } from '#domain/valueObjects/tweet'
+import { readCardMedia } from '#libs/XApi/parsers/cardMedia'
 import { isMediaTweet } from '#libs/XApi/parsers/v1/refinements'
 import {
   eagerParseTweet,
@@ -28,7 +29,6 @@ import {
   tweetNodesFromInstruction,
   withRetweetedTweet,
 } from '#libs/XApi/parsers/v2/tweet'
-import { readCardVideos } from '#libs/XApi/parsers/videoCard'
 import { ResponseType } from '#libs/webExtMessage'
 import { isErrorResult, toErrorResult, toSuccessResult } from '#utils/result'
 import Joi from 'joi'
@@ -575,7 +575,7 @@ function validateBody<T>(body: string, schema: Joi.ObjectSchema<T>): Result<T> {
 const canCacheLegacyTweet = (tweet: XApi.Tweet) =>
   isMediaTweet(tweet) ||
   Boolean(tweet.quoted_status_result) ||
-  readCardVideos(tweet.card).length > 0
+  readCardMedia(tweet.card).length > 0
 
 function retriveMediaTweetsFromInstructions(instructions: XApi.Instruction[]) {
   return instructions

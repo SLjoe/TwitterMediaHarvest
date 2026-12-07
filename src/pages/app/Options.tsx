@@ -61,7 +61,7 @@ const Content = (props: ContentProps) => {
 }
 
 type RepoProvider = {
-  clientRepo: IClientRepository
+  clientRepo?: IClientRepository
   downloadSettingsRepo: ISettingsRepository<DownloadSettings>
   filenameSettingsRepo: ISettingsRepository<FilenameSetting>
   featureSettingsRepo: ISettingsRepository<FeatureSettings>

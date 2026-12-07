@@ -7,11 +7,12 @@ import type { Client } from '#domain/entities/client'
 import type { IClientRepository } from '#domain/repositories/client'
 import { useEffect, useState } from 'react'
 
-const useClient = (clientInfoRepo: IClientRepository) => {
+const useClient = (clientInfoRepo?: IClientRepository) => {
   const [isLoaded, setLoaded] = useState(false)
   const [client, setClient] = useState<Client>()
 
   useEffect(() => {
+    if (!clientInfoRepo) return
     let ignore = false
     clientInfoRepo.get().then(result => {
       if (ignore) return
@@ -22,6 +23,8 @@ const useClient = (clientInfoRepo: IClientRepository) => {
       ignore = true
     }
   }, [clientInfoRepo])
+
+  if (!clientInfoRepo) return { isLoaded: true, uuid: undefined }
 
   return {
     isLoaded,

@@ -8,6 +8,24 @@ import {
 } from './tweetToTweetMediaFiles'
 
 describe('unit test for tweet to tweet media files factory', () => {
+  it('uses the CDN format as the extension for an extensionless card image', () => {
+    const url = 'https://pbs.twimg.com/card_img/123/cover?format=jpg&name=orig'
+    const tweet = new Tweet({
+      content: '',
+      id: '1',
+      user: generateTweetUser(),
+      createdAt: new Date(),
+      hashtags: [],
+      images: [new TweetMedia({ index: 0, type: 'photo', url })],
+      videos: [],
+    })
+    const [file] = tweetToAvailableTweetMediaFiles(tweet)
+    expect(file.mapBy(({ ext, source }) => ({ ext, source }))).toEqual({
+      ext: '.jpg',
+      source: url,
+    })
+  })
+
   it('can make tweet medias from tweet', () => {
     const tweetUser = generateTweetUser()
     const tweet = new Tweet({

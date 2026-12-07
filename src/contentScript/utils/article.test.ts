@@ -484,13 +484,34 @@ it('should offer a download on a post with a video in the quoted frame', () => {
   setIsX(false)
 })
 
-it('should not treat a card tweet with a photo link as having media', () => {
+it.each([
+  {
+    name: 'a native photo link',
+    html: '<a href="/someone/status/1/photo/1"></a>',
+    expected: true,
+  },
+  {
+    name: 'a summary image',
+    html: '<img src="https://pbs.twimg.com/card_img/123/cover?format=jpg&name=600x314">',
+    expected: true,
+  },
+  {
+    name: 'a website card image',
+    html: '<img src="https://pbs.twimg.com/media/cover.jpg">',
+    expected: true,
+  },
+  {
+    name: 'an avatar on a text-only card',
+    html: '<img src="https://pbs.twimg.com/profile_images/123/cover.jpg">',
+    expected: false,
+  },
+])('should check a card with $name for media', ({ html, expected }) => {
   setIsX(true)
   document.body.innerHTML = `
   <article id="target">
     <a href="/someone/status/1"><time></time></a>
     <div>
-      <div><a href="/someone/status/1/photo/1"></a></div>
+      <div>${html}</div>
       <a href="https://example.com" target="_blank"></a>
     </div>
   </article>
@@ -498,7 +519,7 @@ it('should not treat a card tweet with a photo link as having media', () => {
   const article = document.getElementById('target')
   if (!article) throw new Error('HTML is wrongly set')
 
-  expect(articleHasMedia(article)).toBeFalse()
+  expect(articleHasMedia(article)).toBe(expected)
   setIsX(false)
 })
 

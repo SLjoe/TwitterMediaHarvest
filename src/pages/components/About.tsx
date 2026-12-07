@@ -24,7 +24,7 @@ import React, { memo, useState } from 'react'
 import { FaBroom, FaCheck, FaXmark } from 'react-icons/fa6'
 
 type ExtensionInformationProps = {
-  clientRepo: IClientRepository
+  clientRepo?: IClientRepository
 }
 
 const ExtensionInformation = ({ clientRepo }: ExtensionInformationProps) => {
@@ -33,7 +33,7 @@ const ExtensionInformation = ({ clientRepo }: ExtensionInformationProps) => {
   return (
     <Stack>
       <Text fontSize={'1.5em'}>{getName()}</Text>
-      <Skeleton isLoaded={isLoaded}>
+      <Skeleton isLoaded={isLoaded} hidden={!clientRepo}>
         <Text fontSize={'sm'} color={'gray.500'}>
           {uuid}
         </Text>
@@ -146,7 +146,7 @@ const Actions = ({ cleanCache }: ActionsProps) => (
 )
 
 type AboutProps = {
-  clientRepo: IClientRepository
+  clientRepo?: IClientRepository
 } & ActionsProps
 
 const About = ({ clientRepo, cleanCache }: AboutProps) => {

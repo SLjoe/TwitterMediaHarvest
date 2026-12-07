@@ -495,7 +495,7 @@ describe('CaptureResponseAndCache', () => {
 
   it.each([
     { type: ResponseType.UserOriginalsTimeline, mediaTweetCount: 6 },
-    { type: ResponseType.SearchByRawQuery, mediaTweetCount: 20 },
+    { type: ResponseType.SearchByRawQuery, mediaTweetCount: 21 },
     { type: ResponseType.UserRepliesTimeline, mediaTweetCount: 5 },
     { type: ResponseType.UserRepostsTimeline, mediaTweetCount: 34 },
     { type: ResponseType.UserVideoTimeline, mediaTweetCount: 19 },
@@ -504,7 +504,7 @@ describe('CaptureResponseAndCache', () => {
     { type: ResponseType.BookmarkTimeline, mediaTweetCount: 15 },
     { type: ResponseType.TweetNotificationsQuery, mediaTweetCount: 17 },
     { type: ResponseType.ListTimeline, mediaTweetCount: 7 },
-    { type: ResponseType.HomeTimeline, mediaTweetCount: 35 },
+    { type: ResponseType.HomeTimeline, mediaTweetCount: 39 },
     { type: ResponseType.TweetResultByRestId, mediaTweetCount: 1 },
     { type: ResponseType.TweetDetail, mediaTweetCount: 1 },
   ])(

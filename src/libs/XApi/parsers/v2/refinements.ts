@@ -3,7 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { readCardVideos } from '../videoCard'
+import { readCardMedia } from '../cardMedia'
 import Joi from 'joi'
 
 export const isTimelineAddEntries = (
@@ -43,7 +43,7 @@ export const isTweetWithVisibilityResults = (
 
 export const isMediaTweet = (tweet: XApi.V2.Tweet): boolean =>
   (tweet.media_entities2?.length ?? 0) > 0 ||
-  readCardVideos(tweet.card).length > 0
+  readCardMedia(tweet.card).length > 0
 
 const userSchema: Joi.ObjectSchema<XApi.V2.User> = Joi.object({
   __typename: Joi.valid('User').required(),

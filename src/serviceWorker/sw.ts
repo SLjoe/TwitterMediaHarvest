@@ -22,7 +22,7 @@ import Browser, { alarms } from 'webextension-polyfill'
 initMonitor({
   providers: {
     user: async () => {
-      const { value: client } = await clientRepo.get()
+      const client = (await clientRepo?.get())?.value
       if (client) return { clientId: client.id.value }
     },
   },
